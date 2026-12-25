@@ -1,4 +1,5 @@
-import { bootstrap } from "./app.bootstrap.js";
+import  bootstrap from "./app.bootstrap";
+
 
 bootstrap().catch((error: unknown) => {
     console.error("Application startup failed:", error);

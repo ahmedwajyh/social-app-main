@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import { KEY_ACCESS } from "../config/config.service.js";
 import { userModel } from "../DB/models/user.model.js";
 import { UnauthorizedException } from "../common/exception/index.js";
+import { accessSync } from "node:fs";
 
 export const authentication: RequestHandler = async(
     req,
@@ -16,9 +17,13 @@ export const authentication: RequestHandler = async(
 
         if (!authorization) {
             throw new UnauthorizedException("Access token is required");
-        }
+        }}
+        catch (erorr){}}
+        
+ export const decode_fetch_user=  async(authorization:string)=>{
 
-        const [bearer, token, ...extra] = authorization
+
+       const [bearer, token, ...extra] = authorization
             .trim()
             .split(/\s+/);
 
@@ -27,7 +32,7 @@ export const authentication: RequestHandler = async(
             !token ||
             extra.length > 0
         ) {
-            throw new UnauthorizedException(
+            throw new UnauthorizedException( 
                 "Invalid authorization header"
             );
         }
@@ -56,13 +61,9 @@ export const authentication: RequestHandler = async(
         if (!user.isEmailVerified) {
             throw new UnauthorizedException("Email is not verified");
         }
+return {
+    user,payload
+}
+  }
+     
 
-        req.user = user;
-        req.payload = payload;
-
-        next();
-
-    } catch (error) {
-        next(error);
-    }
-};

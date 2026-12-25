@@ -11,7 +11,10 @@ interface IExpire {
     key: string;
     ttl: number;
 }
-
+interface ISocket {
+    userId: string;
+    socketId: string;
+}
 export class RedisService {
     private readonly redis_client: RedisClientType;
 
@@ -96,6 +99,34 @@ export class RedisService {
     async incr(key: string): Promise<number> {
         return this.redis_client.incr(key);
     }
+    // Add Socket
+async addSocket({ userId, socketId }: ISocket): Promise<number> {
+
+    return this.redis_client.sAdd(
+        `socket:${userId}`,
+        socketId
+    );
+
+}
+
+// Get User Sockets
+async getSocket(userId: string): Promise<string[]> {
+
+    return this.redis_client.sMembers(
+        `socket:${userId}`
+    );
+
+}
+
+// Remove Socket
+async removeSocket({ userId, socketId }: ISocket): Promise<number> {
+
+    return this.redis_client.sRem(
+        `socket:${userId}`,
+        socketId
+    );
+
+}
 }
 
 export default new RedisService();

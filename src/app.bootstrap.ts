@@ -7,13 +7,14 @@ import express, {
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 
+import { createServer } from "node:http";
+import { Server, type Socket } from "socket.io";
 
 import { connectionDB } from "./DB/connection.db.js";
 import RedisService from "./DB/connection.redis.js";
 
 import { globalError } from "./middleware/error.middleware.js";
-
-
+import { decode_fetch_user } from "./middleware/authentication.middleware.js";
 
 import {
     authRouter,
@@ -30,13 +31,15 @@ import {
     PORT,
     validateRuntimeConfig
 } from "./config/config.service.js";
+
 import { createHandler } from "graphql-http/lib/use/express";
 import { schema } from "./graphql/graphql.fildes";
+
 
 const app: express.Application = express();
 
 
-// Rate Limiter 
+// Rate Limiter
 const limiter = rateLimit({
     windowMs: 10 * 60 * 1000,
     limit: 40,
@@ -52,17 +55,16 @@ const limiter = rateLimit({
 });
 
 
-app.use("/graphql", createHandler({
-    schema
-}));
 // Bootstrap
-export const bootstrap = async () => {
+const bootstrap = async () => {
 
     // Validate Environment Variables
     validateRuntimeConfig();
 
+
     // Connect Database
     await connectionDB();
+
 
     // Connect Redis
     await RedisService.connect();
@@ -76,7 +78,11 @@ export const bootstrap = async () => {
 
     // Global Middlewares
     app.use(express.json({ limit: "2mb" }));
-    app.use(cors({ origin: corsOrigin }));
+
+    app.use(cors({
+        origin: corsOrigin
+    }));
+
     app.use(limiter);
 
 
@@ -89,12 +95,10 @@ export const bootstrap = async () => {
     });
 
 
-
-
-
-
-
-
+    // GraphQL
+    app.use("/graphql", createHandler({
+        schema
+    }));
 
 
     // Auth Routes
@@ -111,6 +115,7 @@ export const bootstrap = async () => {
 
     // Comment Routes
     app.use("/posts", commentRouter);
+
 
     // Notification Routes
     app.use("/notifications", notificationRouter);
@@ -133,12 +138,115 @@ export const bootstrap = async () => {
     app.use(globalError);
 
 
-    // Start Server
-    const server = app.listen(PORT, () => {
-        console.log(
-            `Social App is listening on port ${PORT} 🙌`
-        );
+    // Create HTTP Server
+    const httpServer = createServer(app);
+
+
+    // Create Socket.IO Server
+    const io = new Server(httpServer, {
+        cors: {
+            origin: corsOrigin
+        }
     });
 
-    return server;
+
+    // Socket Authentication
+    io.use(async (socket: Socket, next) => {
+
+        try {
+
+            const authorization =
+                socket.handshake.auth.authorization ||
+                socket.handshake.headers.authorization;
+
+            if (typeof authorization !== "string") {
+                return next(new Error("Unauthorized"));
+            }
+
+            const result = await decode_fetch_user(authorization);
+
+            socket.data.user = result.user;
+
+            next();
+
+        } catch (error) {
+
+            console.log("Socket Authentication Error:", error);
+
+            next(new Error("Unauthorized"));
+
+        }
+
+    });
+
+
+    // Socket Connection
+    io.on("connection", async (socket: Socket) => {
+
+        console.log("Connected:", socket.id);
+
+        const userId = socket.data.user._id.toString();
+
+        try {
+
+            // Add Socket To Redis
+            await RedisService.addSocket({
+                userId,
+                socketId: socket.id
+            });
+
+            console.log(
+                "Before Disconnect:",
+                await RedisService.getSocket(userId)
+            );
+
+        } catch (error) {
+
+            console.log("Redis Socket Error:", error);
+
+            socket.disconnect(true);
+
+            return;
+
+        }
+
+
+        // Socket Disconnect
+        socket.on("disconnect", async () => {
+
+            try {
+
+                await RedisService.removeSocket({
+                    userId,
+                    socketId: socket.id
+                });
+
+                console.log(
+                    "After Disconnect:",
+                    await RedisService.getSocket(userId)
+                );
+
+            } catch (error) {
+
+                console.log("Socket Disconnect Error:", error);
+
+            }
+
+        });
+
+    });
+
+
+    // Listen
+    httpServer.listen(PORT, () => {
+
+        console.log(
+            `Social App is listening on port => ${PORT}`
+        );
+
+    });
+
 };
+
+
+export default bootstrap;
