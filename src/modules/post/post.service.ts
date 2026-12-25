@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NotificationType } from "../../DB/models/notification.model.js";
 import { postModel } from "../../DB/models/post.model.js";
 import { commentModel } from "../../DB/models/comment.model.js";
+import { softDeleteMany, softDeleteOne } from "../../DB/plugins/soft-delete.plugin.js";
 import { userModel } from "../../DB/models/user.model.js";
 import NotificationService from "../notification/notification.service.js";
 
@@ -201,18 +202,12 @@ class PostService {
             );
         }
 
-        // Delete all comments belonging to this post
-        await commentModel.deleteMany({
-            post: post._id
-        });
-
-        // Delete the post
-        await postModel.deleteOne({
-            _id: postId
-        });
+        // Delete all comments and replies first, then soft-delete the post.
+        await softDeleteMany(commentModel, { post: post._id });
+        await softDeleteOne(postModel, { _id: post._id });
 
         return {
-            message: "Post and its comments deleted successfully"
+            message: "Post, comments, and replies deleted successfully"
         };
     };
 
@@ -222,12 +217,13 @@ class PostService {
         const post = await postModel.findById(postId).select("author likes");
         if (!post) throw new NotFoundException("Post not found");
 
-        await postModel.updateOne(
+        const result = await postModel.updateOne(
             { _id: postId },
             { $addToSet: { likes: new mongoose.Types.ObjectId(userId) } }
         );
 
-        if (post.author.toString() !== userId) {
+        // Do not create duplicate notifications when the post was already liked.
+        if (result.modifiedCount > 0 && post.author.toString() !== userId) {
             await NotificationService.create({
                 recipient_id: post.author.toString(),
                 sender_id: userId,
@@ -235,7 +231,11 @@ class PostService {
                 target_id: postId
             });
         }
-        return { message: "Post liked successfully" };
+        return {
+            message: result.modifiedCount > 0
+                ? "Post liked successfully"
+                : "Post was already liked"
+        };
     };
 
     // Unlike Post

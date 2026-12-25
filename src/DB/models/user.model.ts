@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import { GenderEnum, RoleEnum } from "../../common/utils/enum/user.enum.js";
+import { softDeletePlugin, type ISoftDeletable } from "../plugins/soft-delete.plugin.js";
 
-export interface Iuser {
+export interface Iuser extends ISoftDeletable {
     fName: string;
     lName: string;
     age?: number | undefined;
@@ -144,6 +145,8 @@ const userSchema = new mongoose.Schema<Iuser>(
 
 // Indexes
 userSchema.index({ fName: 1, lName: 1 });
+
+userSchema.plugin(softDeletePlugin);
 
 // Password hashing
 userSchema.pre("save", async function () {

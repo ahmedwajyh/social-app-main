@@ -12,6 +12,7 @@ import { Server, type Socket } from "socket.io";
 
 import { connectionDB } from "./DB/connection.db.js";
 import RedisService from "./DB/connection.redis.js";
+import SocketService from "./common/service/socket.service.js";
 
 import { globalError } from "./middleware/error.middleware.js";
 import { decode_fetch_user } from "./middleware/authentication.middleware.js";
@@ -149,6 +150,8 @@ const bootstrap = async () => {
         }
     });
 
+    // Make the Socket.IO instance available to application services.
+    SocketService.initialize(io);
 
     // Socket Authentication
     io.use(async (socket: Socket, next) => {

@@ -5,7 +5,10 @@ import {
     BadRequestException,
     NotFoundException
 } from "../../common/exception/index.js";
-import { NotificationType } from "../../DB/models/notification.model.js";
+import { NotificationType, notificationModel } from "../../DB/models/notification.model.js";
+import { postModel } from "../../DB/models/post.model.js";
+import { commentModel } from "../../DB/models/comment.model.js";
+import { softDeleteMany, softDeleteOne } from "../../DB/plugins/soft-delete.plugin.js";
 const safeUserProjection = "-password -refreshToken -googleId -followRequests -__v";
 
 class UserService {
@@ -13,6 +16,61 @@ class UserService {
         const user = await userModel.findById(userId).select(safeUserProjection);
         if (!user) throw new NotFoundException("User not found");
         return user;
+    };
+
+    deleteMyAccount = async (userId: string) => {
+        const user = await userModel.findById(userId).select("followers following");
+        if (!user) throw new NotFoundException("User not found");
+
+        const userObjectId = new mongoose.Types.ObjectId(userId);
+        const ownPosts = await postModel.find({ author: userObjectId }).select("_id").lean();
+        const postIds = ownPosts.map((post) => post._id);
+        const ownRootComments = await commentModel.find({
+            user: userObjectId,
+            parentComment: null
+        }).select("_id").lean();
+        const ownRootCommentIds = ownRootComments.map((comment) => comment._id);
+
+        // Soft-delete comments authored by this user, replies to their comments,
+        // and all comments/replies on posts owned by this user.
+        await softDeleteMany(commentModel, {
+            $or: [
+                { user: userObjectId },
+                { parentComment: { $in: ownRootCommentIds } },
+                { post: { $in: postIds } }
+            ]
+        });
+
+        await softDeleteMany(postModel, { author: userObjectId });
+        await postModel.updateMany(
+            { likes: userObjectId },
+            { $pull: { likes: userObjectId } }
+        );
+        await softDeleteMany(notificationModel, {
+            $or: [
+                { recipient_id: userObjectId },
+                { sender_id: userObjectId }
+            ]
+        });
+
+        // Remove the deleted account from other users' relationship lists.
+        await Promise.all([
+            userModel.updateMany(
+                { followers: userObjectId },
+                { $pull: { followers: userObjectId } }
+            ),
+            userModel.updateMany(
+                { following: userObjectId },
+                { $pull: { following: userObjectId } }
+            ),
+            userModel.updateMany(
+                { followRequests: userObjectId },
+                { $pull: { followRequests: userObjectId } }
+            )
+        ]);
+
+        await softDeleteOne(userModel, { _id: userObjectId });
+        return { message: "Account and associated data deleted successfully" };
     };
 
     getUserProfile = async (viewerId: string, targetId: string) => {

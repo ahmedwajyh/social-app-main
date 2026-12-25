@@ -94,7 +94,7 @@ class AuthService {
                 "verify-email"
             );
         } catch (error) {
-            await userModel.deleteOne({ _id: user._id });
+            await userModel.collection.deleteOne({ _id: user._id });
             throw error;
         }
 

@@ -16,42 +16,26 @@ import { generalRules } from "../../common/utils/generelRules.js";
 
 const router = express.Router();
 
-// Get authenticated user ID
 const getUserId = (req: Request): string => {
     const user = req.user;
-
     if (!user || typeof user === "string" || typeof user.id !== "string") {
         throw new UnauthorizedException("Invalid token payload");
     }
-
     return user.id;
 };
 
-// Get notification ID
 const getNotificationId = (req: Request): string => {
     const notificationId = req.params.notificationId;
-
     if (typeof notificationId !== "string") {
         throw new BadRequestException("Invalid notification ID");
     }
-
     return notificationId;
 };
 
-// Validation Schemas
-
 const getNotificationsSchema = {
     query: z.object({
-        page: z.coerce.number()
-            .int()
-            .min(1)
-            .default(1),
-
-        limit: z.coerce.number()
-            .int()
-            .min(1)
-            .max(50)
-            .default(20)
+        page: z.coerce.number().int().min(1).default(1),
+        limit: z.coerce.number().int().min(1).max(50).default(20)
     }).strict()
 };
 
@@ -61,15 +45,13 @@ const notificationIdSchema = {
     }).strict()
 };
 
-// Get My Notifications
+// READ: list current user's notifications
 router.get(
     "/",
     authentication,
     Validation(getNotificationsSchema),
     responseFormatter(async (req: Request) => {
-
         const query = getNotificationsSchema.query.parse(req.query);
-
         return {
             status: 200,
             data: await NotificationService.getMyNotifications(
@@ -82,56 +64,97 @@ router.get(
     })
 );
 
-// Mark All Notifications As Read
+// READ: one notification belonging to the authenticated user
+router.get(
+    "/:notificationId",
+    authentication,
+    Validation(notificationIdSchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.getNotificationById(
+            getUserId(req),
+            getNotificationId(req)
+        ),
+        extra: "Notification retrieved successfully"
+    }))
+);
+
+// UPDATE: mark all notifications as seen
+router.patch(
+    "/seen-all",
+    authentication,
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.markAllAsSeen(getUserId(req)),
+        extra: "All notifications marked as seen"
+    }))
+);
+
+// Backward-compatible alias for the previous route
 router.patch(
     "/read-all",
     authentication,
-    responseFormatter(async (req: Request) => {
-
-        return {
-            status: 200,
-            data: await NotificationService.markAllAsRead(
-                getUserId(req)
-            ),
-            extra: "All notifications marked as read"
-        };
-    })
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.markAllAsSeen(getUserId(req)),
+        extra: "All notifications marked as seen"
+    }))
 );
 
-// Mark One Notification As Read
+// UPDATE: mark one notification as seen
+router.patch(
+    "/:notificationId/seen",
+    authentication,
+    Validation(notificationIdSchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.markAsSeen(
+            getUserId(req),
+            getNotificationId(req)
+        ),
+        extra: "Notification marked as seen"
+    }))
+);
+
+// Backward-compatible alias for the previous route
 router.patch(
     "/:notificationId/read",
     authentication,
     Validation(notificationIdSchema),
-    responseFormatter(async (req: Request) => {
-
-        return {
-            status: 200,
-            data: await NotificationService.markAsRead(
-                getUserId(req),
-                getNotificationId(req)
-            ),
-            extra: "Notification marked as read"
-        };
-    })
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.markAsSeen(
+            getUserId(req),
+            getNotificationId(req)
+        ),
+        extra: "Notification marked as seen"
+    }))
 );
 
-// Delete Notification
+// DELETE: all notifications for the authenticated user (soft delete)
+router.delete(
+    "/",
+    authentication,
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.deleteAllNotifications(getUserId(req)),
+        extra: "All notifications deleted successfully"
+    }))
+);
+
+// DELETE: one notification for the authenticated user (soft delete)
 router.delete(
     "/:notificationId",
     authentication,
     Validation(notificationIdSchema),
-    responseFormatter(async (req: Request) => {
-
-        return {
-            status: 200,
-            data: await NotificationService.deleteNotification(
-                getUserId(req),
-                getNotificationId(req)
-            ),
-            extra: "Notification deleted successfully"
-        };
-    })
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await NotificationService.deleteNotification(
+            getUserId(req),
+            getNotificationId(req)
+        ),
+        extra: "Notification deleted successfully"
+    }))
 );
 
 export default router;

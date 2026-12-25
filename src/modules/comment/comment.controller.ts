@@ -17,7 +17,11 @@ import {
     createCommentSchema,
     deleteCommentSchema,
     postCommentsSchema,
-    updateCommentSchema
+    updateCommentSchema,
+    commentRepliesSchema,
+    createReplySchema,
+    replyIdSchema,
+    updateReplySchema
 } from "./comment.validation.js";
 
 
@@ -141,6 +145,92 @@ router.delete(
             getRouteParam(req, "commentId")
         ),
         extra: "Comment deleted successfully"
+    }))
+);
+
+
+// Get Replies For A Comment
+router.get(
+    "/:postId/comments/:commentId/replies",
+    authentication,
+    Validation(commentRepliesSchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await CommentService.getCommentReplies(
+            getUserId(req),
+            getRouteParam(req, "postId"),
+            getRouteParam(req, "commentId")
+        ),
+        extra: "Replies retrieved successfully"
+    }))
+);
+
+// Create Reply
+router.post(
+    "/:postId/comments/:commentId/replies",
+    authentication,
+    Validation(createReplySchema),
+    responseFormatter(async (req: Request) => ({
+        status: 201,
+        data: await CommentService.createReply(
+            getUserId(req),
+            getRouteParam(req, "postId"),
+            getRouteParam(req, "commentId"),
+            req.body.text
+        ),
+        extra: "Reply created successfully"
+    }))
+);
+
+// Get Single Reply
+router.get(
+    "/:postId/comments/:commentId/replies/:replyId",
+    authentication,
+    Validation(replyIdSchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await CommentService.getReply(
+            getUserId(req),
+            getRouteParam(req, "postId"),
+            getRouteParam(req, "commentId"),
+            getRouteParam(req, "replyId")
+        ),
+        extra: "Reply retrieved successfully"
+    }))
+);
+
+// Update Reply
+router.patch(
+    "/:postId/comments/:commentId/replies/:replyId",
+    authentication,
+    Validation(updateReplySchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await CommentService.updateReply(
+            getUserId(req),
+            getRouteParam(req, "postId"),
+            getRouteParam(req, "commentId"),
+            getRouteParam(req, "replyId"),
+            req.body.text
+        ),
+        extra: "Reply updated successfully"
+    }))
+);
+
+// Delete Reply
+router.delete(
+    "/:postId/comments/:commentId/replies/:replyId",
+    authentication,
+    Validation(replyIdSchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await CommentService.deleteReply(
+            getUserId(req),
+            getRouteParam(req, "postId"),
+            getRouteParam(req, "commentId"),
+            getRouteParam(req, "replyId")
+        ),
+        extra: "Reply deleted successfully"
     }))
 );
 

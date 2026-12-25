@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
+import { softDeletePlugin, type ISoftDeletable } from "../plugins/soft-delete.plugin.js";
 
-export interface IPost {
+export interface IPost extends ISoftDeletable {
     author: mongoose.Types.ObjectId;
     content: string;
     images: string[];
@@ -62,6 +63,8 @@ postSchema.pre("validate", function () {
     }
 });
 
+
+postSchema.plugin(softDeletePlugin);
 
 export const postModel =
     (mongoose.models.Post as mongoose.Model<IPost>) ||

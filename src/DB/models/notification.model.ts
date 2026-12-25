@@ -1,13 +1,15 @@
 import mongoose from "mongoose";
+import { softDeletePlugin, type ISoftDeletable } from "../plugins/soft-delete.plugin.js";
 
 export enum NotificationType {
     LIKE = "like",
     COMMENT = "comment",
     FOLLOW = "follow",
-    FOLLOW_REQUEST = "follow_request"
+    FOLLOW_REQUEST = "follow_request",
+    REPLY = "reply"
 }
 
-export interface INotification {
+export interface INotification extends ISoftDeletable {
     notification_id: mongoose.Types.ObjectId;
     recipient_id: mongoose.Types.ObjectId;
     sender_id: mongoose.Types.ObjectId;
@@ -75,6 +77,8 @@ notificationSchema.index({
     is_read: 1,
     created_at: -1
 });
+
+notificationSchema.plugin(softDeletePlugin);
 
 export const notificationModel =
     mongoose.models.Notification as mongoose.Model<INotification> ||

@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { softDeletePlugin, type ISoftDeletable } from "../plugins/soft-delete.plugin.js";
 
-export interface IComment {
+export interface IComment extends ISoftDeletable {
+    parentComment?: mongoose.Types.ObjectId | null;
     post: mongoose.Types.ObjectId;
     user: mongoose.Types.ObjectId;
     text: string;
@@ -10,6 +12,12 @@ export interface IComment {
 
 const commentSchema = new mongoose.Schema<IComment>(
     {
+        parentComment: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Comment",
+            default: null
+        },
+
         post: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Post",
@@ -40,6 +48,9 @@ const commentSchema = new mongoose.Schema<IComment>(
 // Indexes
 commentSchema.index({ post: 1, createdAt: -1 });
 commentSchema.index({ user: 1 });
+commentSchema.index({ parentComment: 1, createdAt: -1 });
+
+commentSchema.plugin(softDeletePlugin);
 
 
 // Export Model

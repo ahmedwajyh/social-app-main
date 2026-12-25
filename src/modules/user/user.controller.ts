@@ -40,6 +40,17 @@ router.get(
     }))
 );
 
+
+router.delete(
+    "/me",
+    authentication,
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await UserService.deleteMyAccount(getUserId(req)),
+        extra: "Account and associated data deleted successfully"
+    }))
+);
+
 router.patch(
     "/me",
     authentication,
