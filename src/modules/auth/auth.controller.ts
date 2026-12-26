@@ -21,7 +21,7 @@ import {
     googleLoginSchema,
 } from "./auth.validation.js";
 
-import { authentication } from "../../middleware/authentication.middleware.js";
+import { authentication } from "./auth.middleware.js";
 
 import {
     uploadImage,
