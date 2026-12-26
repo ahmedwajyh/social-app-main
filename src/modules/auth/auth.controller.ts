@@ -31,6 +31,7 @@ import {
 
 import { StoreEnum } from "../../common/service/store.enum.js";
 import R2Service from "../../common/service/s3.service";
+import authService from "./auth.service.js";
 
 const router = express.Router({
     strict: true,
@@ -81,7 +82,6 @@ const isOwnedFolder = (folder: unknown, userId: string): folder is string => {
         folder.replace(/\/+$/, "") !== `Users/${userId}`
     );
 };
-
 // ==================== AUTH ====================
 
 // Signup
@@ -95,6 +95,25 @@ router.post(
     }))
 );
 
+// Resend Verification OTP
+router.post(
+    "/resend-otp",
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await AuthService.resendVerificationOTP(req.body.email),
+        extra: "Verification OTP sent successfully"
+    }))
+);
+// Resend Verification OTP
+router.post(
+    "/resend-otp",
+    Validation(forgetPasswordSchema),
+    responseFormatter(async (req: Request) => ({
+        status: 200,
+        data: await AuthService.resendVerificationOTP(req.body.email),
+        extra: "Verification OTP sent successfully"
+    }))
+);
 // Verify Email
 router.post(
     "/verify-email",

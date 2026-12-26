@@ -102,27 +102,33 @@ class AuthService {
             message: "Signup successful. OTP sent to your email."
         };
     };
+// Resend Verification OTP
+resendVerificationOTP = async (email: string) => {
 
-    // Test
-    test = async () => {
-        const user = await userModel.create({
-            age: 20,
-            email: `ahmed-${Date.now()}@example.com`,
-            fName: "ahmed",
-            lName: "wageeh",
-            password: "TestPassword123!",
-            gender: GenderEnum.male,
-            role: RoleEnum.user,
-            isEmailVerified: true
-        });
+    const normalizedEmail = email.trim().toLowerCase();
 
-        await user.save({ validateBeforeSave: true });
+    const user = await userModel.findOne({
+        email: normalizedEmail
+    });
 
-        return {
-            message: "Signup successful.",
-            user
-        };
+    if (!user) {
+        throw new NotFoundException("User not found");
+    }
+
+    if (user.isEmailVerified) {
+        throw new ConflictException("Email already verified");
+    }
+
+    await otpEmailService.sendOTP(
+        normalizedEmail,
+        user.fName,
+        "verify-email"
+    );
+
+    return {
+        message: "A new verification OTP has been sent successfully"
     };
+};
 
     // Verify Email
     verifyEmail = async (email: string, otp: string) => {
