@@ -95,15 +95,7 @@ router.post(
     }))
 );
 
-// Resend Verification OTP
-router.post(
-    "/resend-otp",
-    responseFormatter(async (req: Request) => ({
-        status: 200,
-        data: await AuthService.resendVerificationOTP(req.body.email),
-        extra: "Verification OTP sent successfully"
-    }))
-);
+
 // Resend Verification OTP
 router.post(
     "/resend-otp",

@@ -43,7 +43,7 @@ const app: express.Application = express();
 // Rate Limiter
 const limiter = rateLimit({
     windowMs: 10 * 60 * 1000,
-    limit: 40,
+    limit: 400,
     standardHeaders: "draft-7",
     legacyHeaders: false,
 
