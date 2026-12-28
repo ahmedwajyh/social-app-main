@@ -214,7 +214,7 @@ class PostService {
 
     // Like Post
     likePost = async (userId: string, postId: string) => {
-        await this.getPost(userId, postId); // بترمي 403 لو مش مسموح
+        await this.getPost(userId, postId);
         const post = await postModel.findById(postId).select("author likes");
         if (!post) throw new NotFoundException("Post not found");
 

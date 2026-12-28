@@ -81,7 +81,7 @@ const bootstrap = async () => {
     app.use(express.json({ limit: "2mb" }));
 
     app.use(cors({
-        origin: corsOrigin
+        origin:"*"
     }));
 
     app.use(limiter);
@@ -121,7 +121,8 @@ const bootstrap = async () => {
     // Notification Routes
     app.use("/notifications", notificationRouter);
 
-
+app.set("trust proxy", 1);   // تحت const app مباشرة
+// وفي الـ limiter:  limit: 300
     // Not Found Handler
     app.use(
         (req: Request, res: Response, next: NextFunction) => {
