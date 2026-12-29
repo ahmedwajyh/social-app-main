@@ -81,7 +81,7 @@ const bootstrap = async () => {
     app.use(express.json({ limit: "2mb" }));
 
     app.use(cors({
-        origin:"*"
+        origin:"*",
     }));
 
     app.use(limiter);
