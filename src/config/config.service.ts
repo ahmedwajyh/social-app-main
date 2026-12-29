@@ -29,6 +29,13 @@ export const REDIS_URI: string =
     process.env.UPSTASH_REDIS_REST_URL ||
     "";
 
+    // ==================== REDIS ====================
+
+export const UPSTASH_REDIS_REST_URL: string =
+    process.env.UPSTASH_REDIS_REST_URL ?? "";
+
+export const UPSTASH_REDIS_REST_TOKEN: string =
+    process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
 // ==================== JWT ====================
 
 export const KEY_ACCESS: string =
@@ -99,7 +106,7 @@ export const validateRuntimeConfig = (): void => {
 
     const required: Record<string, string> = {
 
-        DB_URI,
+        DB_URI_ONLINE,
 
         REDIS_URI,
 

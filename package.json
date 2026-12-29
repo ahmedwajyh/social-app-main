@@ -5,26 +5,31 @@
   "main": "index.js",
   "scripts": {
     "start": "cross-env NODE_ENV=development node dist/index.js",
-    "start:dev": "concurrently \"tsc --watch\" \"nodemon --watch dist --ext js --delay 1000ms dist/index.js\""
-},
+    "start:dev": "concurrently \"tsc --watch\" \"nodemon --watch dist --ext js --delay 1000ms dist/index.js\"",
+    "dev:cf": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261225.1",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "concurrently": "^10.0.6",
     "nodemon": "^3.1.14",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1177.0",
     "@aws-sdk/lib-storage": "^3.1177.0",
     "@aws-sdk/s3-request-presigner": "^3.1177.0",
     "@types/multer": "^2.3.0",
+    "@upstash/redis": "^1.41.1",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "cross-env": "^10.1.0",
