@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { GenderEnum, RoleEnum } from "../../common/utils/enum/user.enum.js";
 import { softDeletePlugin, type ISoftDeletable } from "../plugins/soft-delete.plugin.js";
 

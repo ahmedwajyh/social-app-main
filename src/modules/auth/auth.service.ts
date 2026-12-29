@@ -12,7 +12,7 @@ import {
 import { otpEmailService } from "../../common/service/OTPEmail.service.js";
 
 import jwt from "jsonwebtoken";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 import {
     KEY_ACCESS,
